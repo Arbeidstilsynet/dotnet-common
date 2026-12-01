@@ -156,6 +156,16 @@ To move a single client, set its `BaseUrl` instead:
 
 Both forms obey the same rule: rejected in Production, warned about elsewhere.
 
+### Building links to Altinn apps
+
+`AddAltinn` registers `IAltinnUrlProvider`, which exposes the resolved Altinn target and app
+base URL. Use it to link to an Altinn app on the same instance the clients talk to:
+
+```csharp
+var appUrl = urlProvider.GetAppUrl("my-app"); // e.g. https://dat.apps.tt02.altinn.no/dat/my-app/
+var link = new Uri(appUrl, $"set-query-params?id={id}");
+```
+
 ### Looking up correspondences by idempotent key
 
 `IAltinnMeldingerAdapter.GetCorrespondenceByIdempotentKey` is obsolete. It is only a small

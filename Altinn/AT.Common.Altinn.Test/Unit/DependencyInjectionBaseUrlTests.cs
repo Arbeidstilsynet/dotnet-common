@@ -7,6 +7,7 @@ using Arbeidstilsynet.Common.Altinn.Events;
 using Arbeidstilsynet.Common.Altinn.Implementation.Adapter;
 using Arbeidstilsynet.Common.Altinn.Implementation.Authentication;
 using Arbeidstilsynet.Common.Altinn.Implementation.Clients;
+using Arbeidstilsynet.Common.Altinn.Ports.Configuration;
 using Arbeidstilsynet.Common.Altinn.Ports.Token;
 using Arbeidstilsynet.Common.Altinn.Storage;
 using Microsoft.AspNetCore.Hosting;
@@ -119,6 +120,52 @@ public class DependencyInjectionBaseUrlTests
             .ShouldBe("http://local.altinn.cloud:8000/storage/api/v1");
         BaseUrlOf<AppsApiClient, AppsRequestAdapter>(services)
             .ShouldBe("http://local.altinn.cloud:8000");
+    }
+
+    [Theory]
+    [InlineData("Production", null, "https://dat.apps.altinn.no/dat/my-app/")]
+    [InlineData("Staging", null, "https://dat.apps.tt02.altinn.no/dat/my-app/")]
+    [InlineData(
+        "Development",
+        AltinnEnvironment.Local,
+        "http://local.altinn.cloud:8000/dat/my-app/"
+    )]
+    public void UrlProvider_GetAppUrl_ReturnsAppUrlForResolvedTarget(
+        string environmentName,
+        AltinnEnvironment? target,
+        string expectedUrl
+    )
+    {
+        var urlProvider = BuildProvider(
+                environmentName,
+                new AltinnConfiguration { Environment = target }
+            )
+            .GetRequiredService<IAltinnUrlProvider>();
+
+        urlProvider.GetAppUrl("my-app").ToString().ShouldBe(expectedUrl);
+    }
+
+    [Fact]
+    public void UrlProvider_WhenAppBaseUrlOverridden_UsesOverride()
+    {
+        var urlProvider = BuildProvider(
+                Environments.Development,
+                new AltinnConfiguration
+                {
+                    Environment = AltinnEnvironment.Tt02,
+                    OrgId = "ttd",
+                    Overrides = new AltinnUrlOverrides
+                    {
+                        AppBaseUrl = new Uri("http://localhost:1234/apps"),
+                    },
+                }
+            )
+            .GetRequiredService<IAltinnUrlProvider>();
+
+        urlProvider.Environment.ShouldBe(AltinnEnvironment.Tt02);
+        new Uri(urlProvider.GetAppUrl("my-app"), "set-query-params?id=1")
+            .ToString()
+            .ShouldBe("http://localhost:1234/apps/ttd/my-app/set-query-params?id=1");
     }
 
     [Fact]

@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security <!-- in case of vulnerabilities. -->
 
+## 4.4.0
+
+### Added
+
+- `IAltinnUrlProvider`, registered by `AddAltinn`, exposes the resolved Altinn target and app base URL, and builds Altinn app URLs via `GetAppUrl(appId)`. Replaces the app URL building previously done with `CreateDefaultAltinnConfiguration()` in 3.x.
+
 ## 4.3.2
 
 ### Changed
