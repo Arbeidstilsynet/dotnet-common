@@ -10,6 +10,7 @@ using Arbeidstilsynet.Common.Altinn.Implementation.ErrorReporting;
 using Arbeidstilsynet.Common.Altinn.Implementation.Token;
 using Arbeidstilsynet.Common.Altinn.Ports.Adapter;
 using Arbeidstilsynet.Common.Altinn.Ports.Clients;
+using Arbeidstilsynet.Common.Altinn.Ports.Configuration;
 using Arbeidstilsynet.Common.Altinn.Ports.Token;
 using Arbeidstilsynet.Common.Altinn.Storage;
 using Microsoft.AspNetCore.Hosting;
@@ -93,6 +94,9 @@ public static class DependencyInjectionExtensions
         services.AddSingleton(resolution);
         services.AddSingleton(resolution.Urls);
         services.AddSingleton(overrides);
+        services.TryAddSingleton<IAltinnUrlProvider>(
+            new AltinnUrlProvider(resolution, altinnConfiguration.OrgId)
+        );
 
         // Every client's options are given their defaults here, whether or not that client is
         // registered, so an effective base URL and scope set can always be read back.
