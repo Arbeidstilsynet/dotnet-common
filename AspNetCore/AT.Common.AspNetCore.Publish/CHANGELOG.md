@@ -19,6 +19,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security <!-- in case of vulnerabilities. -->
 
+## 3.1.1
+
+### Added
+
+- Target `net11.0` in addition to `net10.0`, built against `Microsoft.AspNetCore.OpenApi` 11 and `Microsoft.OpenApi` 3.
+
+### Fixed
+
+- OpenAPI document generation in .NET 11 apps with `AddStandardAuth` enabled. The `net10.0` build was compiled against `Microsoft.OpenApi` 2, so the transformers it registers failed with `MissingMethodException` under `Microsoft.OpenApi` 3.
+
 ## 3.1.0
 
 ### Added
