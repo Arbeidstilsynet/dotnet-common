@@ -54,6 +54,9 @@ jobs:
         uses: Arbeidstilsynet/action-dotnet-build@66d88d1a0ffb58b5638b1ba9bf9a7cf5e1811261 # v4
         with:
           working-directory: ${{ needs.check-and-prepare.outputs.parent_dir }}
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
   license-check:
     needs: check-and-prepare
