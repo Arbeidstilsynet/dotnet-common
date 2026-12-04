@@ -29,7 +29,7 @@
       Include="OpenTelemetry.Instrumentation.EntityFrameworkCore"
       Version="1.14.0-beta.2"
     />
-    <PackageReference Include="Scalar.AspNetCore" Version="2.20.0" />
+    <PackageReference Include="Scalar.AspNetCore" Version="3.4.3" />
   </ItemGroup>
   <!-- Microsoft.AspNetCore.OpenApi 11 depends on Microsoft.OpenApi 3, which is binary incompatible with 2. -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
