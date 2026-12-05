@@ -29,7 +29,7 @@
       Version="10.0.15"
     />
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.15" />
-    <PackageReference Include="Unleash.Client" Version="6.2.3">
+    <PackageReference Include="Unleash.Client" Version="6.2.4">
       <PrivateAssets>compile,build</PrivateAssets>
     </PackageReference>
   </ItemGroup>
