@@ -26,7 +26,7 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="PdfPig" Version="0.1.16" />
-    <PackageReference Include="PDFtoImage" Version="5.4.0" />
+    <PackageReference Include="PDFtoImage" Version="6.0.0" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\AT.Common.TestExtensions.Snapshots.Publish\AT.Common.TestExtensions.Snapshots.Publish.csproj" />
