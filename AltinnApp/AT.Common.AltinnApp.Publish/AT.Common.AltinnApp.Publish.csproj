@@ -24,10 +24,10 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="FluentValidation" Version="12.2.0" />
-    <PackageReference Include="Altinn.App.Api" Version="8.12.17">
+    <PackageReference Include="Altinn.App.Api" Version="8.12.19">
       <CopyToOutputDirectory>lib\$(TargetFramework)\*.xml</CopyToOutputDirectory>
     </PackageReference>
-    <PackageReference Include="Altinn.App.Core" Version="8.12.17" />
+    <PackageReference Include="Altinn.App.Core" Version="8.12.19" />
     <PackageReference Include="OpenTelemetry.Api" Version="1.21.0" />
     <PackageReference
       Include="Altinn.ApiClients.Dialogporten.ServiceOwner"
