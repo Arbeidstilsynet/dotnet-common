@@ -2,7 +2,6 @@ packages:
   - Altinn
   - Enhetsregisteret
   - GeoNorge
-  - Saksarkiv
 
 autoDedupe: true
 
