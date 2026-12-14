@@ -604,7 +604,8 @@ public static class GoldenCorpus
             ),
             new("DerivedRecord", () => new DerivedRecord()),
             new("WithFields", () => new WithFields()),
-            new("Anonymous", () => new
+            new("Anonymous", () =>
+                new
                 {
                     totalPages = 3,
                     totalResults = 30,
@@ -616,8 +617,10 @@ public static class GoldenCorpus
                             when = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
                         },
                     },
-                }),
-            new("ObjectHolders", () => new List<ObjectHolder>
+                }
+            ),
+            new("ObjectHolders", () =>
+                new List<ObjectHolder>
                 {
                     new() { Value = 1.0 },
                     new() { Value = 0.0 },
@@ -628,7 +631,8 @@ public static class GoldenCorpus
                     new() { Value = new[] { 1, 2 } },
                     new() { Value = null },
                     new() { Value = "s" },
-                }),
+                }
+            ),
         ];
     }
 }

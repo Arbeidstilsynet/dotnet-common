@@ -17,7 +17,8 @@ public class FieldsValidatorTests
     public async Task ValidateFormData_PassesFieldPathFromMemberExpression()
     {
         // Arrange
-        var sut = new SimpleFieldsValidator([m => m.Name], (_, path) => Task.FromResult(
+        var sut = new SimpleFieldsValidator([m => m.Name], (_, path) =>
+            Task.FromResult(
                 new List<ValidationIssue>
                 {
                     new()
@@ -27,7 +28,8 @@ public class FieldsValidatorTests
                         CustomTextKey = "test",
                     },
                 }
-            ));
+            )
+        );
 
         // Act
         var issues = await sut.ValidateFormData(
@@ -46,7 +48,8 @@ public class FieldsValidatorTests
     public async Task ValidateFormData_NestedProperty_PathIncludesFullChain()
     {
         // Arrange
-        var sut = new NestedFieldsValidator([x => x.Inner.Value], (_, path) => Task.FromResult(
+        var sut = new NestedFieldsValidator([x => x.Inner.Value], (_, path) =>
+            Task.FromResult(
                 new List<ValidationIssue>
                 {
                     new()
@@ -56,7 +59,8 @@ public class FieldsValidatorTests
                         CustomTextKey = "test",
                     },
                 }
-            ));
+            )
+        );
 
         // Act
         var issues = await sut.ValidateFormData(
@@ -152,7 +156,8 @@ public class FieldsValidatorTests
     [Fact]
     public async Task ValidateFormData_WhenDataIsWrongType_ReturnsEmptyList()
     {
-        var sut = new SimpleFieldsValidator([m => m.Name], (_, _) => Task.FromResult(
+        var sut = new SimpleFieldsValidator([m => m.Name], (_, _) =>
+            Task.FromResult(
                 new List<ValidationIssue>
                 {
                     new()
@@ -162,7 +167,8 @@ public class FieldsValidatorTests
                         CustomTextKey = "err",
                     },
                 }
-            ));
+            )
+        );
 
         var issues = await sut.ValidateFormData(
             _instance,
@@ -177,7 +183,8 @@ public class FieldsValidatorTests
     [Fact]
     public async Task ValidateFormData_NullNestedProperty_ReturnsDefaultValue()
     {
-        var sut = new NestedFieldsValidator([x => x.Inner.Value], (value, path) => Task.FromResult(
+        var sut = new NestedFieldsValidator([x => x.Inner.Value], (value, path) =>
+            Task.FromResult(
                 new List<ValidationIssue>
                 {
                     new()
@@ -187,7 +194,8 @@ public class FieldsValidatorTests
                         CustomTextKey = value ?? "was-null",
                     },
                 }
-            ));
+            )
+        );
 
         var issues = await sut.ValidateFormData(
             _instance,
