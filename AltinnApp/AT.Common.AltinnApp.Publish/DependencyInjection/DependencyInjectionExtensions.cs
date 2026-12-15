@@ -165,13 +165,15 @@ public sealed record UmamiConfiguration
     public Func<Exception, bool> IgnoreError { get; init; } = DefaultIgnoreError;
 
     /// <summary>
-    /// Ignores failed calls to Altinn Platform services (<see cref="Altinn.App.Core.Helpers.PlatformHttpException"/>,
-    /// including subclasses) anywhere in the exception chain. These are usually transient and outside the app's control.
+    /// Ignores <see cref="Altinn.App.Core.Helpers.PlatformHttpException"/> and
+    /// <see cref="TaskCanceledException"/> anywhere in the exception chain.
     /// </summary>
     /// <param name="exception">The logged exception.</param>
     /// <returns><see langword="true"/> if the exception should not be reported.</returns>
     public static bool DefaultIgnoreError(Exception exception) =>
-        AnyInChain(exception, ex => ex is Altinn.App.Core.Helpers.PlatformHttpException);
+        AnyInChain(exception, ex =>
+            ex is Altinn.App.Core.Helpers.PlatformHttpException or TaskCanceledException
+        );
 
     private static bool AnyInChain(
         Exception? exception,

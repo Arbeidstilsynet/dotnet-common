@@ -397,6 +397,29 @@ public class UmamiConnectorTests
     }
 
     [Fact]
+    public void UmamiErrorLoggerProvider_IgnoresTaskCanceledExceptionsByDefault()
+    {
+        var queue = new UmamiErrorQueue();
+        using var loggerProvider = new UmamiErrorLoggerProvider(queue);
+        var logger = loggerProvider.CreateLogger("Altinn.App.Api.Controllers.ProcessController");
+
+        logger.LogError(new TaskCanceledException(), "Direct");
+        logger.LogError(
+            new InvalidOperationException("Wrapped", new TaskCanceledException()),
+            "Wrapped"
+        );
+        logger.LogError(
+            new AggregateException(new TimeoutException(), new TaskCanceledException()),
+            "Agg"
+        );
+        logger.LogError(new OperationCanceledException(), "Reported");
+
+        queue.TryDequeue(out var errorEvent).ShouldBeTrue();
+        errorEvent.ErrorType.ShouldBe(nameof(OperationCanceledException));
+        queue.TryDequeue(out _).ShouldBeFalse();
+    }
+
+    [Fact]
     public void UmamiErrorLoggerProvider_UsesConfiguredIgnoreError()
     {
         var queue = new UmamiErrorQueue();

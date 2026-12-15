@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security <!-- in case of vulnerabilities. -->
 
+## 2.14.3
+
+### Fixed
+
+- Ignore `TaskCanceledException` in Umami server-side error reporting by default, including wrapped exceptions.
+
 ## 2.14.2
 
 ### Changed
