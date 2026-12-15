@@ -120,6 +120,10 @@ public class AddressService
 }
 ```
 
+**Text search errors (5.0.0):** `SearchAddresses` returns a response with an empty `Adresser` list when no addresses match. Unsuccessful HTTP responses throw Kiota's `ApiException` with `ResponseStatusCode` (for example, 400 for a rejected query or 503 for an unavailable service). Transport failures propagate as `HttpRequestException`; malformed JSON still throws `JsonException`, and a missing response or address list throws `InvalidDataException`.
+
+When upgrading from 4.x, replace `null` failure checks around `SearchAddresses` with exception handling at the caller boundary. For example, only advance an exact-to-fuzzy fallback after a successful empty result, and handle a rejected query separately from an unavailable service. `QuickSearchLocation` propagates these failures and still returns `null` when it finds no matching point. Update custom `IAddressSearch` implementations and mocks to return `Task<OutputAdresseList>` with an address list on success. Point search (`SearchAddressesByPoint` and `GetClosestAddress`) is unchanged. Avoid logging address query values.
+
 ### Cadastral Property Search
 
 `IPropertySearch` is separate from `IAddressSearch`: it locates cadastral parcels, does not fabricate an address, and does not automatically fall back from address search.

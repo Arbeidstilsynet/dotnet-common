@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Arbeidstilsynet.Common.GeoNorge.Adresser.Models;
+using Microsoft.Kiota.Abstractions;
 using PunktsokQueryParameters = Arbeidstilsynet.Common.GeoNorge.Adresser.Punktsok.PunktsokRequestBuilder.PunktsokRequestBuilderGetQueryParameters;
 using SokQueryParameters = Arbeidstilsynet.Common.GeoNorge.Adresser.Sok.SokRequestBuilder.SokRequestBuilderGetQueryParameters;
 
@@ -17,8 +19,12 @@ public interface IAddressSearch
     /// If the output coordinate system (<c>utkoordsys</c>) is not specified on <paramref name="queryParameters"/>,
     /// it defaults to EPSG:4326 (WGS84) instead of the GeoNorge API default of EPSG:4258.
     /// </remarks>
-    /// <returns>The generated <see cref="OutputAdresseList"/> containing matching addresses and pagination metadata, or null if the search failed.</returns>
-    Task<OutputAdresseList?> SearchAddresses(SokQueryParameters queryParameters);
+    /// <returns>The generated <see cref="OutputAdresseList"/> with an empty address list when no addresses match.</returns>
+    /// <exception cref="ApiException">GeoNorge returned an unsuccessful HTTP response. See <see cref="ApiException.ResponseStatusCode"/>.</exception>
+    /// <exception cref="HttpRequestException">The HTTP request failed at the transport layer.</exception>
+    /// <exception cref="JsonException">The response JSON could not be parsed.</exception>
+    /// <exception cref="InvalidDataException">The response did not contain an address list.</exception>
+    Task<OutputAdresseList> SearchAddresses(SokQueryParameters queryParameters);
 
     /// <summary>
     /// Implements the "/punktsok" endpoint for finding addresses based on a geographical point and a radius.

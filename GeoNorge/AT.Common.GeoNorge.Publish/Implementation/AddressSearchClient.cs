@@ -15,25 +15,28 @@ internal class AddressSearchClient(AdresserClient client, ILogger<AddressSearchC
 {
     private const int DefaultKoordsys = 4326;
 
-    public async Task<OutputAdresseList?> SearchAddresses(SokQueryParameters queryParameters)
+    public async Task<OutputAdresseList> SearchAddresses(SokQueryParameters queryParameters)
     {
         queryParameters.Utkoordsys ??= DefaultKoordsys;
 
         try
         {
-            return await client.Sok.GetAsync(config => config.QueryParameters = queryParameters);
+            var result = await client.Sok.GetAsync(config =>
+                config.QueryParameters = queryParameters
+            );
+            if (result?.Adresser is null)
+            {
+                throw new InvalidDataException("GeoNorge address search returned no address list.");
+            }
+
+            return result;
         }
         catch (ApiException e) when (e.InnerException is JsonException parseFailure)
         {
             // Kiota wraps parse failures in ApiException; a malformed body must not look like "no results".
             ExceptionDispatchInfo.Throw(parseFailure);
+            throw;
         }
-        catch (Exception e) when (e is HttpRequestException or ApiException)
-        {
-            logger.LogWarning(e, "Failed to search addresses for query: {@Query}", queryParameters);
-        }
-
-        return null;
     }
 
     public async Task<OutputGeoPointList?> SearchAddressesByPoint(

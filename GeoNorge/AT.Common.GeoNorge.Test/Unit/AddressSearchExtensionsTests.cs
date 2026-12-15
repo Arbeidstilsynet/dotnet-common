@@ -77,11 +77,13 @@ public class AddressSearchExtensionsTests
             Poststed = "Testby",
             Kommunenummer = "2510",
         };
+        _addressSearch.SearchAddresses(query).Returns(new OutputAdresseList { Adresser = [] });
 
         // Act
-        await _addressSearch.QuickSearchLocation(query);
+        var result = await _addressSearch.QuickSearchLocation(query);
 
         // Assert
+        result.ShouldBeNull();
         await _addressSearch
             .Received(1)
             .SearchAddresses(

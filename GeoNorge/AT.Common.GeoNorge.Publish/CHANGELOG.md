@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security <!-- in case of vulnerabilities. -->
 
+## 5.0.0
+
+### Changed
+
+- **BREAKING:** `IAddressSearch.SearchAddresses` and `QuickSearchLocation` propagate text-search HTTP and transport failures rather than returning `null`. HTTP status remains available on `ApiException`. An empty address list still means no match; a missing list is an invalid response. Point search is unchanged.
+
 ## 4.1.6
 
 ### Changed
