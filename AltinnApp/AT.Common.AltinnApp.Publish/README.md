@@ -425,12 +425,12 @@ The tracker is loaded from `<CollectorOrigin>/script.js` by default. If Umami ru
 
 The same error (same `errorType` and `errorLocation`) is reported at most once every 10 seconds, so retried requests that fail the same way don't create duplicate events.
 
-By default, `PlatformHttpException`s (failed calls to Altinn Platform services, which are usually transient) are not reported, including when wrapped in another exception. To change which errors are ignored, set `IgnoreError`:
+By default, `PlatformHttpException` (failed calls to Altinn Platform services, which are usually transient) and `TaskCanceledException` are not reported, including when wrapped in another exception. To extend the default filter, set `IgnoreError`:
 
 ```csharp
 services.AddUmamiTracking(config => config with
 {
-    IgnoreError = ex => UmamiConfiguration.DefaultIgnoreError(ex) || ex is TaskCanceledException,
+    IgnoreError = ex => UmamiConfiguration.DefaultIgnoreError(ex) || ex is MyAppException,
 });
 ```
 
