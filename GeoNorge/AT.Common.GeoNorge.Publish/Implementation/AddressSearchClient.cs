@@ -11,11 +11,36 @@ using SokQueryParameters = Arbeidstilsynet.Common.GeoNorge.Adresser.Sok.SokReque
 namespace Arbeidstilsynet.Common.GeoNorge.Implementation;
 
 internal class AddressSearchClient(AdresserClient client, ILogger<AddressSearchClient> logger)
-    : IAddressSearch
+    : IAddressSearch,
+        IStrictAddressSearch
 {
     private const int DefaultKoordsys = 4326;
 
     public async Task<OutputAdresseList?> SearchAddresses(SokQueryParameters queryParameters)
+    {
+        try
+        {
+            return await SearchAddressesCore(queryParameters);
+        }
+        catch (Exception e) when (e is HttpRequestException or ApiException)
+        {
+            logger.LogWarning(e, "Failed to search addresses for query: {@Query}", queryParameters);
+            return null;
+        }
+    }
+
+    public async Task<OutputAdresseList> SearchAddressesOrThrow(SokQueryParameters queryParameters)
+    {
+        var result = await SearchAddressesCore(queryParameters);
+        if (result?.Adresser is null)
+        {
+            throw new InvalidDataException("GeoNorge address search returned no address list.");
+        }
+
+        return result;
+    }
+
+    private async Task<OutputAdresseList?> SearchAddressesCore(SokQueryParameters queryParameters)
     {
         queryParameters.Utkoordsys ??= DefaultKoordsys;
 
@@ -27,13 +52,8 @@ internal class AddressSearchClient(AdresserClient client, ILogger<AddressSearchC
         {
             // Kiota wraps parse failures in ApiException; a malformed body must not look like "no results".
             ExceptionDispatchInfo.Throw(parseFailure);
+            throw;
         }
-        catch (Exception e) when (e is HttpRequestException or ApiException)
-        {
-            logger.LogWarning(e, "Failed to search addresses for query: {@Query}", queryParameters);
-        }
-
-        return null;
     }
 
     public async Task<OutputGeoPointList?> SearchAddressesByPoint(

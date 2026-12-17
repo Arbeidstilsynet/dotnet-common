@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security <!-- in case of vulnerabilities. -->
 
+## 4.2.0
+
+### Added
+
+- Opt-in `IStrictAddressSearch.SearchAddressesOrThrow` distinguishes no matches from HTTP, transport, and invalid-response failures. The existing `IAddressSearch` contract and extensions are unchanged.
+
 ## 4.1.6
 
 ### Changed

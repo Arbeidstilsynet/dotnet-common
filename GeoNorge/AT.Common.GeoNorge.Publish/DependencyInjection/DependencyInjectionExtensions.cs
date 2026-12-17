@@ -54,7 +54,7 @@ public static class DependencyInjectionExtensions
     /// <br/>
     /// Exposes the Kiota-generated <see cref="AdresserClient"/>, <see cref="KommuneInfoClient"/>
     /// and <see cref="EiendomClient"/> for local adaptation, as well as the <see cref="IAddressSearch"/>,
-    /// <see cref="IFylkeKommuneApi"/> and <see cref="IPropertySearch"/> ports through a small,
+    /// <see cref="IStrictAddressSearch"/>, <see cref="IFylkeKommuneApi"/> and <see cref="IPropertySearch"/> ports through a small,
     /// task-oriented API.
     /// </summary>
     /// <param name="services">The service collection to register with.</param>
@@ -104,6 +104,7 @@ public static class DependencyInjectionExtensions
         });
 
         services.AddScoped<IAddressSearch, AddressSearchClient>();
+        services.AddScoped<IStrictAddressSearch, AddressSearchClient>();
 
         services.AddScoped(serviceProvider =>
         {

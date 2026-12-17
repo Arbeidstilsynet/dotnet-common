@@ -1,5 +1,9 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
 using Arbeidstilsynet.Common.GeoNorge.Adresser;
 using Arbeidstilsynet.Common.GeoNorge.Adresser.Models;
+using Arbeidstilsynet.Common.GeoNorge.DependencyInjection;
 using Arbeidstilsynet.Common.GeoNorge.Implementation;
 using Microsoft.Extensions.Logging;
 using Microsoft.Kiota.Abstractions;
@@ -84,27 +88,86 @@ public class AddressSearchClientUnitTests
     [Fact]
     public async Task SearchAddresses_HttpRequestException_ReturnsNull()
     {
-        // Arrange
         ThrowOnAdresseListRequest(new HttpRequestException());
 
-        // Act
         var result = await _sut.SearchAddresses(new SokQueryParameters { Sok = "Testveien" });
 
-        // Assert
         result.ShouldBeNull();
     }
 
     [Fact]
     public async Task SearchAddresses_ApiException_ReturnsNull()
     {
-        // Arrange
         ThrowOnAdresseListRequest(new ApiException());
 
-        // Act
         var result = await _sut.SearchAddresses(new SokQueryParameters { Sok = "Testveien" });
 
-        // Assert
         result.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task SearchAddresses_WrappedJsonException_PropagatesOriginalFailure()
+    {
+        var failure = new JsonException();
+        ThrowOnAdresseListRequest(new ApiException("Invalid JSON", failure));
+
+        var exception = await Should.ThrowAsync<JsonException>(() =>
+            _sut.SearchAddresses(new SokQueryParameters { Sok = "Testveien" })
+        );
+
+        exception.ShouldBeSameAs(failure);
+    }
+
+    [Fact]
+    public async Task SearchAddressesOrThrow_HttpRequestException_PropagatesOriginalFailure()
+    {
+        var failure = new HttpRequestException();
+        ThrowOnAdresseListRequest(failure);
+
+        var exception = await Should.ThrowAsync<HttpRequestException>(() =>
+            _sut.SearchAddressesOrThrow(new SokQueryParameters { Sok = "Testveien" })
+        );
+
+        exception.ShouldBeSameAs(failure);
+    }
+
+    [Fact]
+    public async Task SearchAddressesOrThrow_Http200WithEmptyAddressList_ReturnsNoMatches()
+    {
+        var result = await SearchWithResponse(HttpStatusCode.OK, """{"adresser":[]}""");
+
+        result.Adresser.ShouldNotBeNull().ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    public async Task SearchAddressesOrThrow_HttpFailure_PreservesStatusCode(
+        HttpStatusCode statusCode
+    )
+    {
+        var exception = await Should.ThrowAsync<ApiException>(() =>
+            SearchWithResponse(statusCode, "Ingen s\u00f8keparametere oppgitt.", "text/plain")
+        );
+
+        exception.ResponseStatusCode.ShouldBe((int)statusCode);
+    }
+
+    [Fact]
+    public async Task SearchAddressesOrThrow_MalformedJson_ThrowsJsonException()
+    {
+        await Should.ThrowAsync<JsonException>(() => SearchWithResponse(HttpStatusCode.OK, "{"));
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK, "{}")]
+    [InlineData(HttpStatusCode.NoContent, "")]
+    public async Task SearchAddressesOrThrow_MissingAddressList_ThrowsInvalidDataException(
+        HttpStatusCode statusCode,
+        string body
+    )
+    {
+        await Should.ThrowAsync<InvalidDataException>(() => SearchWithResponse(statusCode, body));
     }
 
     [Fact]
@@ -180,6 +243,43 @@ public class AddressSearchClientUnitTests
             Lon = 10.0f,
             Radius = 1000,
         };
+
+    private static async Task<OutputAdresseList> SearchWithResponse(
+        HttpStatusCode statusCode,
+        string body,
+        string mediaType = "application/json"
+    )
+    {
+        using var httpClient = new HttpClient(new StubHandler(statusCode, body, mediaType));
+        var factory = Substitute.For<IHttpClientFactory>();
+        factory
+            .CreateClient(DependencyInjectionExtensions.AdresserHttpClientName)
+            .Returns(httpClient);
+        using var adapter = new AdresserRequestAdapter(factory);
+        var client = new AddressSearchClient(
+            new AdresserClient(adapter),
+            Substitute.For<ILogger<AddressSearchClient>>()
+        );
+
+        return await client.SearchAddressesOrThrow(
+            new SokQueryParameters { Sok = "()", Fuzzy = true }
+        );
+    }
+
+    private sealed class StubHandler(HttpStatusCode statusCode, string body, string mediaType)
+        : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        ) =>
+            Task.FromResult(
+                new HttpResponseMessage(statusCode)
+                {
+                    Content = new StringContent(body, Encoding.UTF8, mediaType),
+                }
+            );
+    }
 
     private void ThrowOnAdresseListRequest(Exception exception) =>
         _requestAdapter

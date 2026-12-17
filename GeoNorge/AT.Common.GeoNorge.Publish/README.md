@@ -28,7 +28,7 @@ using Arbeidstilsynet.Common.GeoNorge.DependencyInjection;
 builder.Services.AddGeoNorge();
 ```
 
-This registers the ports (`IAddressSearch`, `IFylkeKommuneApi`, `IPropertySearch`) as well as the generated clients (`AdresserClient`, `KommuneInfoClient`, `EiendomClient`).
+This registers the ports (`IAddressSearch`, `IStrictAddressSearch`, `IFylkeKommuneApi`, `IPropertySearch`) as well as the generated clients (`AdresserClient`, `KommuneInfoClient`, `EiendomClient`).
 
 By default Adresser and Kommuneinfo target `https://ws.geonorge.no/` (under `/adresser/v1` and `/kommuneinfo/v1`). Eiendom independently targets `https://api.kartverket.no/eiendom/v1` and requires no authentication. `BaseUrl` controls only the first two clients; `PropertyBaseUrl` controls Eiendom. Both settings take a host/base URL, with the API-specific path appended automatically. You can override them and opt into approximate Svalbard/Jan Mayen data:
 
@@ -119,6 +119,12 @@ public class AddressService
     }
 }
 ```
+
+### Text Search With Explicit Errors
+
+Inject `IStrictAddressSearch` from `Arbeidstilsynet.Common.GeoNorge.Ports` and call `SearchAddressesOrThrow(queryParameters)` with the same query parameters as `SearchAddresses`. An empty `Adresser` list means no match. Unsuccessful HTTP responses throw Kiota's `ApiException` with `ResponseStatusCode` (for example, 400 for a rejected query or 503 for an unavailable service). Transport failures propagate as `HttpRequestException`, malformed JSON throws `JsonException`, and a missing response or address list throws `InvalidDataException`.
+
+No migration is required: `IAddressSearch` and its extensions are unchanged. If you opt in, only advance an exact-to-fuzzy fallback after a successful empty result and handle a rejected query separately from an unavailable service. Avoid logging address query values.
 
 ### Cadastral Property Search
 
