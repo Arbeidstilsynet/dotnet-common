@@ -81,6 +81,16 @@ public class DependencyInjectionExtensionsTests
     }
 
     [Fact]
+    public void AddGeoNorge_RegistersStrictAddressSearchPort()
+    {
+        using var scope = BuildScope();
+
+        scope
+            .ServiceProvider.GetRequiredService<IStrictAddressSearch>()
+            .ShouldBeOfType<AddressSearchClient>();
+    }
+
+    [Fact]
     public void AddGeoNorge_RegistersFylkeKommunePort()
     {
         using var scope = BuildScope();

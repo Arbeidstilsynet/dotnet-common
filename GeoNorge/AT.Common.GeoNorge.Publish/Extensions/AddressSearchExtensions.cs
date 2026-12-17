@@ -35,7 +35,6 @@ public static class AddressSearchExtensions
     /// <param name="addressSearch">The address search service instance.</param>
     /// <param name="queryParameters">The generated query parameters containing the search term and filters.</param>
     /// <returns>The <see cref="GeomPoint"/> (representasjonspunkt) of the first matching address if found, otherwise null.</returns>
-    /// <remarks>Failures from <see cref="IAddressSearch.SearchAddresses"/> propagate to the caller.</remarks>
     public static async Task<GeomPoint?> QuickSearchLocation(
         this IAddressSearch addressSearch,
         SokQueryParameters queryParameters
@@ -46,6 +45,6 @@ public static class AddressSearchExtensions
 
         var result = await addressSearch.SearchAddresses(queryParameters);
 
-        return result.Adresser?.FirstOrDefault()?.Representasjonspunkt;
+        return result?.Adresser?.FirstOrDefault()?.Representasjonspunkt;
     }
 }

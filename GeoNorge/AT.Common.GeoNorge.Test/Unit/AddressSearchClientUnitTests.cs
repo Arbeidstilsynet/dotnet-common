@@ -19,10 +19,7 @@ namespace Arbeidstilsynet.Common.GeoNorge.Test.Unit;
 public class AddressSearchClientUnitTests
 {
     private readonly IRequestAdapter _requestAdapter = Substitute.For<IRequestAdapter>();
-    private readonly OutputAdresseList _adresseList = new()
-    {
-        Adresser = [new OutputAdresse { Adressenavn = "Testveien" }],
-    };
+    private readonly OutputAdresseList _adresseList = new();
     private readonly OutputGeoPointList _geoPointList = new();
     private readonly AddressSearchClient _sut;
 
@@ -89,12 +86,32 @@ public class AddressSearchClientUnitTests
     }
 
     [Fact]
-    public async Task SearchAddresses_HttpRequestException_PropagatesOriginalFailure()
+    public async Task SearchAddresses_HttpRequestException_ReturnsNull()
     {
-        var failure = new HttpRequestException();
-        ThrowOnAdresseListRequest(failure);
+        ThrowOnAdresseListRequest(new HttpRequestException());
 
-        var exception = await Should.ThrowAsync<HttpRequestException>(() =>
+        var result = await _sut.SearchAddresses(new SokQueryParameters { Sok = "Testveien" });
+
+        result.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task SearchAddresses_ApiException_ReturnsNull()
+    {
+        ThrowOnAdresseListRequest(new ApiException());
+
+        var result = await _sut.SearchAddresses(new SokQueryParameters { Sok = "Testveien" });
+
+        result.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task SearchAddresses_WrappedJsonException_PropagatesOriginalFailure()
+    {
+        var failure = new JsonException();
+        ThrowOnAdresseListRequest(new ApiException("Invalid JSON", failure));
+
+        var exception = await Should.ThrowAsync<JsonException>(() =>
             _sut.SearchAddresses(new SokQueryParameters { Sok = "Testveien" })
         );
 
@@ -102,7 +119,20 @@ public class AddressSearchClientUnitTests
     }
 
     [Fact]
-    public async Task SearchAddresses_Http200WithEmptyAddressList_ReturnsNoMatches()
+    public async Task SearchAddressesOrThrow_HttpRequestException_PropagatesOriginalFailure()
+    {
+        var failure = new HttpRequestException();
+        ThrowOnAdresseListRequest(failure);
+
+        var exception = await Should.ThrowAsync<HttpRequestException>(() =>
+            _sut.SearchAddressesOrThrow(new SokQueryParameters { Sok = "Testveien" })
+        );
+
+        exception.ShouldBeSameAs(failure);
+    }
+
+    [Fact]
+    public async Task SearchAddressesOrThrow_Http200WithEmptyAddressList_ReturnsNoMatches()
     {
         var result = await SearchWithResponse(HttpStatusCode.OK, """{"adresser":[]}""");
 
@@ -112,7 +142,9 @@ public class AddressSearchClientUnitTests
     [Theory]
     [InlineData(HttpStatusCode.BadRequest)]
     [InlineData(HttpStatusCode.ServiceUnavailable)]
-    public async Task SearchAddresses_HttpFailure_PreservesStatusCode(HttpStatusCode statusCode)
+    public async Task SearchAddressesOrThrow_HttpFailure_PreservesStatusCode(
+        HttpStatusCode statusCode
+    )
     {
         var exception = await Should.ThrowAsync<ApiException>(() =>
             SearchWithResponse(statusCode, "Ingen s\u00f8keparametere oppgitt.", "text/plain")
@@ -122,7 +154,7 @@ public class AddressSearchClientUnitTests
     }
 
     [Fact]
-    public async Task SearchAddresses_MalformedJson_ThrowsJsonException()
+    public async Task SearchAddressesOrThrow_MalformedJson_ThrowsJsonException()
     {
         await Should.ThrowAsync<JsonException>(() => SearchWithResponse(HttpStatusCode.OK, "{"));
     }
@@ -130,7 +162,7 @@ public class AddressSearchClientUnitTests
     [Theory]
     [InlineData(HttpStatusCode.OK, "{}")]
     [InlineData(HttpStatusCode.NoContent, "")]
-    public async Task SearchAddresses_MissingAddressList_ThrowsInvalidDataException(
+    public async Task SearchAddressesOrThrow_MissingAddressList_ThrowsInvalidDataException(
         HttpStatusCode statusCode,
         string body
     )
@@ -229,7 +261,9 @@ public class AddressSearchClientUnitTests
             Substitute.For<ILogger<AddressSearchClient>>()
         );
 
-        return await client.SearchAddresses(new SokQueryParameters { Sok = "()", Fuzzy = true });
+        return await client.SearchAddressesOrThrow(
+            new SokQueryParameters { Sok = "()", Fuzzy = true }
+        );
     }
 
     private sealed class StubHandler(HttpStatusCode statusCode, string body, string mediaType)
