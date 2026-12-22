@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security <!-- in case of vulnerabilities. -->
 
+## 2.15.0
+
+### Added
+
+- Add `ISelectedOrganisation` and `AddSelectedOrganisation` to retrieve the current user's validated selected organisation number.
+
 ## 2.14.4
 
 ### Changed
