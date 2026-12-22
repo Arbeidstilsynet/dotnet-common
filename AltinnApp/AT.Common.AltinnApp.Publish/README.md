@@ -22,6 +22,28 @@ dotnet add package Arbeidstilsynet.Common.AltinnApp
 
 ### Dependency Injection Setup
 
+#### Selected organisation
+
+Register the scoped provider in an Altinn app and inject `ISelectedOrganisation` where needed:
+
+```csharp
+using Arbeidstilsynet.Common.AltinnApp.DependencyInjection;
+using Arbeidstilsynet.Common.AltinnApp.Ports;
+
+services.AddSelectedOrganisation();
+
+// In a request-scoped service:
+string? organisationNumber = await selectedOrganisation.GetOrgNumber();
+```
+
+The provider loads the authenticated user's selected party with Altinn's representation
+validation. It returns `null` for anonymous or non-user authentication, a selected person,
+or an organisation that cannot be verified. It does not read an organisation number from
+the app's form data or other client input. The selected party is not necessarily the owner
+of an existing instance. Errors while loading details propagate to the caller.
+Altinn caches user details: if they were previously loaded without validation, the
+provider returns `null` rather than trusting the unverified selection.
+
 #### Altinn Application Utilities
 
 Add services to your service collection:

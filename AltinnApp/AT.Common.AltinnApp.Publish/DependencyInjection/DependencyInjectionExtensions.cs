@@ -209,6 +209,17 @@ public sealed record UmamiConfiguration
 public static class DependencyInjectionExtensions
 {
     /// <summary>
+    /// Adds a scoped provider for the organisation selected by the current user.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection for chaining.</returns>
+    public static IServiceCollection AddSelectedOrganisation(this IServiceCollection services)
+    {
+        services.TryAddScoped<ISelectedOrganisation, SelectedOrganisation>();
+        return services;
+    }
+
+    /// <summary>
     /// Adds a singleton language observer of type <typeparamref name="T"/> to the service collection.
     /// </summary>
     /// <param name="services"></param>
