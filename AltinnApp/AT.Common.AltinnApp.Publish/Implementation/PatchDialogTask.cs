@@ -74,7 +74,7 @@ internal sealed class PatchDialogTask<TDataModel> : IServiceTask
             _logger,
             context.CancellationToken
         );
-        return patchSucceeded
+        return patchSucceeded == DialogTaskHelpers.PatchResult.Success
             ? ServiceTaskResult.Success()
             : ServiceTaskResult.FailedAbortProcessNext();
     }

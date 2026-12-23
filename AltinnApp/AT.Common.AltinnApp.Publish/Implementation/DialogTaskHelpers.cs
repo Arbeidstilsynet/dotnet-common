@@ -20,6 +20,13 @@ namespace Arbeidstilsynet.Common.AltinnApp.Implementation;
 /// </summary>
 internal static class DialogTaskHelpers
 {
+    internal enum PatchResult
+    {
+        Success,
+        Gone,
+        Failed,
+    }
+
     private const int MaxPatchAttempts = 3;
     internal const string DialogIdDataValueKey = "dialog.id";
     internal const string SkjemaDataType = "skjema";
@@ -98,12 +105,13 @@ internal static class DialogTaskHelpers
         return false;
     }
 
-    public static async Task<bool> PatchDialogWithFreshRevision(
+    public static async Task<PatchResult> PatchDialogWithFreshRevision(
         this IServiceOwnerApi dialogporten,
         Guid dialogId,
         List<JsonPatchOperation> patchOperations,
         ILogger logger,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        Guid? existingTransmissionId = null
     )
     {
         for (var attempt = 1; attempt <= MaxPatchAttempts; attempt++)
@@ -115,13 +123,27 @@ internal static class DialogTaskHelpers
             );
             if (dialogResponse is not { IsSuccessful: true })
             {
+                if (dialogResponse?.StatusCode == HttpStatusCode.Gone)
+                {
+                    logger.LogWarning("Dialog {DialogId} is gone before patch.", dialogId);
+                    return PatchResult.Gone;
+                }
+
                 logger.LogError(
                     "Could not retrieve dialog {DialogId} from Dialogporten before patch attempt {Attempt}. {Reason}",
                     dialogId,
                     attempt,
                     dialogResponse?.ReasonPhrase
                 );
-                return false;
+                return PatchResult.Failed;
+            }
+
+            if (
+                existingTransmissionId is { } transmissionId
+                && dialogResponse.Content.Transmissions?.Any(t => t.Id == transmissionId) == true
+            )
+            {
+                return PatchResult.Success;
             }
 
             var patchResponse = await dialogporten.V1.PatchDialog(
@@ -132,7 +154,13 @@ internal static class DialogTaskHelpers
             );
             if (patchResponse is { IsSuccessful: true })
             {
-                return true;
+                return PatchResult.Success;
+            }
+
+            if (patchResponse.StatusCode == HttpStatusCode.Gone)
+            {
+                logger.LogWarning("Dialog {DialogId} is gone during patch.", dialogId);
+                return PatchResult.Gone;
             }
 
             if (attempt < MaxPatchAttempts && patchResponse.IsRetryablePatchFailure())
@@ -169,10 +197,10 @@ internal static class DialogTaskHelpers
                 patchResponse.StatusCode,
                 patchResponse.Error?.Content
             );
-            return false;
+            return PatchResult.Failed;
         }
 
-        return false;
+        return PatchResult.Failed;
     }
 
     public static string GetPlatformBaseUrl(this IWebHostEnvironment webHostEnvironment) =>

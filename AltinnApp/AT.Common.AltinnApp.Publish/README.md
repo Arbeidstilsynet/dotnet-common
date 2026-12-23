@@ -22,6 +22,21 @@ dotnet add package Arbeidstilsynet.Common.AltinnApp
 
 ### Dependency Injection Setup
 
+#### Replacement dialogs for amendments
+
+An app using `AddPatchDialogTaskForUpdates` can also implement
+`IReplacementDialogProvider<TDataModel>` on its existing update provider. When
+Dialogporten returns 410 Gone for an existing parent dialog, the task uses that
+provider to create a replacement and add the amendment's transmission. The
+request must use the supplied dialog ID. Other errors do not trigger recovery.
+
+The replacement contains only the current amendment; deleted history is not
+restored and separate amendments do not share a replacement. The task stores
+replacement and transmission IDs in the amendment instance's data values for
+retries, and uses the amendment instance ID as the create idempotency key.
+Conflicting concurrent executions can require manual recovery. Providers that
+do not implement the optional interface retain the existing behavior.
+
 #### Selected organisation
 
 Register the scoped provider in an Altinn app and inject `ISelectedOrganisation` where needed:
