@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security <!-- in case of vulnerabilities. -->
 
+## 2.16.0
+
+### Added
+
+- Allow update dialog providers to opt in to replacement of deleted parent dialogs.
+
 ## 2.15.0
 
 ### Added
