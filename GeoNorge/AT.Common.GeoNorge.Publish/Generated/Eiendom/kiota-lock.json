@@ -29,7 +29,8 @@
     "multipart/form-data;q=0.1"
   ],
   "includePatterns": [
-    "/geokoding#GET"
+    "/geokoding#GET",
+    "/punkt#GET"
   ],
   "excludePatterns": [],
   "disabledValidationRules": [],

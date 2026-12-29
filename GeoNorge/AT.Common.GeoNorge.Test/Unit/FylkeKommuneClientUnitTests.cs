@@ -1,3 +1,7 @@
+using System.Net;
+using System.Text;
+using System.Web;
+using Arbeidstilsynet.Common.GeoNorge.DependencyInjection;
 using Arbeidstilsynet.Common.GeoNorge.Implementation;
 using Arbeidstilsynet.Common.GeoNorge.KommuneInfo;
 using Arbeidstilsynet.Common.GeoNorge.KommuneInfo.Models;
@@ -43,6 +47,70 @@ public class FylkeKommuneClientUnitTests
 
         // Act & Assert
         act.ShouldThrow<ArgumentException>();
+    }
+
+    [Theory]
+    [InlineData(4326, 59.9139, 10.7522)]
+    [InlineData(25833, 6650000, 262000)]
+    public async Task GetKommuneByPoint_ForwardsCallerSuppliedKoordsysToUpstreamEndpoint(
+        int koordsys,
+        double nord,
+        double ost
+    )
+    {
+        const string body = """
+            {
+              "fylkesnavn": "Oslo",
+              "fylkesnummer": "03",
+              "kommunenavn": "Oslo",
+              "kommunenummer": "0301"
+            }
+            """;
+        var handler = new CapturingKommuneHandler(body);
+        using var httpClient = new HttpClient(handler);
+        var factory = Substitute.For<IHttpClientFactory>();
+        factory
+            .CreateClient(DependencyInjectionExtensions.KommuneInfoHttpClientName)
+            .Returns(httpClient);
+        using var adapter = new KommuneInfoRequestAdapter(factory);
+        var sut = new FylkeKommuneClient(new KommuneInfoClient(adapter));
+
+        var result = await sut.GetKommuneByPoint(
+            new PunktQueryParameters
+            {
+                Nord = nord,
+                Ost = ost,
+                Koordsys = koordsys,
+            }
+        );
+
+        var uri = handler.RequestUri.ShouldNotBeNull();
+        uri.GetLeftPart(UriPartial.Path)
+            .ShouldBe("https://api.kartverket.no/kommuneinfo/v1/punkt");
+        var parameters = HttpUtility.ParseQueryString(uri.Query);
+        parameters["koordsys"].ShouldBe(koordsys.ToString());
+        result.ShouldNotBeNull();
+        result.Kommunenummer.ShouldBe("0301");
+        result.Fylkesnummer.ShouldBe("03");
+    }
+
+    private sealed class CapturingKommuneHandler(string body) : HttpMessageHandler
+    {
+        public Uri? RequestUri { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
+        {
+            RequestUri = request.RequestUri;
+            return Task.FromResult(
+                new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(body, Encoding.UTF8, "application/json"),
+                }
+            );
+        }
     }
 }
 

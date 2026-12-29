@@ -11,6 +11,7 @@ using Microsoft.Kiota.Serialization.Json;
 using NSubstitute;
 using Shouldly;
 using GeokodingQueryParameters = Arbeidstilsynet.Common.GeoNorge.Eiendom.Geokoding.GeokodingRequestBuilder.GeokodingRequestBuilderGetQueryParameters;
+using PunktQueryParameters = Arbeidstilsynet.Common.GeoNorge.Eiendom.Punkt.PunktRequestBuilder.PunktRequestBuilderGetQueryParameters;
 
 namespace Arbeidstilsynet.Common.GeoNorge.Test.Unit;
 
@@ -288,6 +289,90 @@ public class EiendomClientHttpTests
 
         await Should.ThrowAsync<JsonException>(() =>
             fixture.Client.SearchProperties(new GeokodingQueryParameters())
+        );
+
+        fixture.Logger.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task SearchPropertiesByPoint_SerializesIndependentInputAndOutputKoordsysAndDeserializesResponseCrs()
+    {
+        const string pointBody = """
+            {
+              "metadata": {
+                "totaltAntallTreff": 1,
+                "viserFra": 1,
+                "viserTil": 1,
+                "side": 1,
+                "treffPerSide": 10,
+                "sokeStreng": "nord=6650000&ost=262000&koordsys=25833&utkoordsys=4258&radius=150"
+              },
+              "eiendom": [
+                {
+                  "kommunenummer": "0301",
+                  "gardsnummer": 223,
+                  "bruksnummer": 60,
+                  "festenummer": 0,
+                  "seksjonsnummer": 3,
+                  "matrikkelnummertekst": "223/60",
+                  "lokalid": 6416745304,
+                  "meterFraPunkt": 12,
+                  "hovedomr\u00e5de": true,
+                  "representasjonspunkt": {
+                    "\u00f8st": 10.7522,
+                    "nord": 59.9139,
+                    "koordsys": 4258
+                  }
+                }
+              ]
+            }
+            """;
+        using var fixture = new HttpFixture(pointBody);
+
+        var result = await fixture.Client.SearchPropertiesByPoint(
+            new PunktQueryParameters
+            {
+                Nord = 6650000,
+                Ost = 262000,
+                Koordsys = 25833,
+                Utkoordsys = 4258,
+                Radius = 150,
+            }
+        );
+
+        var uri = fixture.Handler.RequestUri.ShouldNotBeNull();
+        uri.GetLeftPart(UriPartial.Path).ShouldBe("https://api.kartverket.no/eiendom/v1/punkt");
+        fixture.Handler.Method.ShouldBe(HttpMethod.Get);
+        fixture.Handler.Authorization.ShouldBeNull();
+        var parameters = HttpUtility.ParseQueryString(uri.Query);
+        parameters["koordsys"].ShouldBe("25833");
+        parameters["utkoordsys"].ShouldBe("4258");
+        parameters["nord"].ShouldBe("6650000");
+        parameters["ost"].ShouldBe("262000");
+        parameters["radius"].ShouldBe("150");
+
+        var response = result.ShouldNotBeNull();
+        response.Metadata.ShouldNotBeNull().TotaltAntallTreff.ShouldBe(1);
+        var parcel = response.Eiendom.ShouldNotBeNull().ShouldHaveSingleItem();
+        parcel.Kommunenummer.ShouldBe("0301");
+        parcel.Lokalid.ShouldBe(6416745304L);
+        parcel.MeterFraPunkt.ShouldBe(12);
+        parcel.Hovedområde.ShouldBe(true);
+        var point = parcel.Representasjonspunkt.ShouldNotBeNull();
+        point.Koordsys.ShouldBe(4258);
+        point.Øst.ShouldBe(10.7522);
+        point.Nord.ShouldBe(59.9139);
+    }
+
+    [Fact]
+    public async Task SearchPropertiesByPoint_MalformedJsonPropagatesRatherThanReturningNull()
+    {
+        using var fixture = new HttpFixture("{invalid");
+
+        await Should.ThrowAsync<JsonException>(() =>
+            fixture.Client.SearchPropertiesByPoint(
+                new PunktQueryParameters { Nord = 59.91, Ost = 10.75 }
+            )
         );
 
         fixture.Logger.ReceivedCalls().ShouldBeEmpty();

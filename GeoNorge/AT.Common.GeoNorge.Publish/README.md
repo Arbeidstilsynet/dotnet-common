@@ -3,7 +3,7 @@
 An abstraction over the GeoNorge APIs [Adresser](https://ws.geonorge.no/adresser/v1/), [Kommuneinfo](https://api.kartverket.no/kommuneinfo/v1/) and Kartverket's [Eiendom](https://api.kartverket.no/eiendom/v1/). It ships:
 
 - The high-level ports `IAddressSearch`, `IFylkeKommuneApi` and `IPropertySearch` (plus `AddressSearchExtensions`) that cover the most common use cases and return the [Kiota](https://learn.microsoft.com/openapi/kiota/)-generated models directly.
-- The [Kiota](https://learn.microsoft.com/openapi/kiota/)-generated `AdresserClient`, `KommuneInfoClient` and `EiendomClient` (generated from the official OpenAPI specifications) for local adaptation. `EiendomClient` includes only cadastral-number geocoding (`GET /geokoding`), not nearby-property searches.
+- The [Kiota](https://learn.microsoft.com/openapi/kiota/)-generated `AdresserClient`, `KommuneInfoClient` and `EiendomClient` (generated from the official OpenAPI specifications) for local adaptation. `EiendomClient` includes cadastral-number geocoding (`GET /geokoding`) and nearby-property point lookups (`GET /punkt`).
 
 Use the ports if you need to:
 
@@ -133,6 +133,7 @@ No migration is required: `IAddressSearch` and its extensions are unchanged. If 
 ```csharp
 using Arbeidstilsynet.Common.GeoNorge.Eiendom.Geokoding;
 using Arbeidstilsynet.Common.GeoNorge.Eiendom.Models;
+using Arbeidstilsynet.Common.GeoNorge.Eiendom.Punkt;
 using Arbeidstilsynet.Common.GeoNorge.Ports;
 
 public class PropertyLocationService(IPropertySearch propertySearch)
@@ -144,6 +145,18 @@ public class PropertyLocationService(IPropertySearch propertySearch)
                 Kommunenummer = "5512",
                 Gardsnummer = 2,
                 Bruksnummer = 16,
+            }
+        );
+
+    public Task<PunktRespons?> FindParcelsNearPoint() =>
+        propertySearch.SearchPropertiesByPoint(
+            new PunktRequestBuilder.PunktRequestBuilderGetQueryParameters
+            {
+                Nord = 6650000,
+                Ost = 262000,
+                Koordsys = 25833,
+                Utkoordsys = 4326,
+                Radius = 150,
             }
         );
 }
@@ -160,6 +173,16 @@ Each feature exposes typed cadastral `Properties`, including the generated `Hove
 A property may have several parcels. For example, the addressless property `5512/2/16` returned two representative points on 2026-10-05: `[16.82662, 68.68422]` (main parcel) and `[16.82759, 68.68239]` (other parcel). The library neither selects the first/main parcel nor treats a representative point as the exact incident location. Parcel selection, address-empty fallback policy and map/location confirmation belong in consumers.
 
 Kartverket's cadastral data normally lags Matrikkelen by one day; cadastral maps can be incomplete or imprecise. Area geometries do not include boundary-quality information. This API cannot guarantee a precise incident location.
+
+### Point Lookup Coordinate Systems (`koordsys` and `utkoordsys`)
+
+Input coordinate reference systems (`koordsys`) are independent of requested output coordinate systems (`utkoordsys`). Always read the CRS of returned points from the response payload rather than assuming it matches the input CRS:
+
+| Endpoint | Port method | Input CRS (`Koordsys`) | Output CRS (`Utkoordsys`) | Returned CRS field |
+| --- | --- | --- | --- | --- |
+| `adresser/v1/punktsok` | `IAddressSearch.SearchAddressesByPoint` / `GetClosestAddress` | Defaults to `4326` when omitted; caller-supplied SRID (e.g. `25833`) is preserved | Defaults to `4326` when omitted; can be set independently of `Koordsys` | `OutputGeoPoint.Representasjonspunkt.Epsg` (string, e.g. `"4326"` or `"25833"`) |
+| `kommuneinfo/v1/punkt` | `IFylkeKommuneApi.GetKommuneByPoint` | Forwarded as supplied (required by Kartverket; e.g. `4326` or `25833`) | Not supported (response has no coordinates) | None (returns municipality and county identifiers only) |
+| `eiendom/v1/punkt` | `IPropertySearch.SearchPropertiesByPoint` | Defaults to `4326` when omitted; caller-supplied SRID (e.g. `25833`) is preserved | Defaults to `4326` when omitted; can be set independently of `Koordsys` | `Punkt.Representasjonspunkt.Koordsys` (integer SRID, e.g. `4326`, `4258`, or `25833`) |
 
 ### County and Municipality Examples
 
@@ -208,7 +231,7 @@ public class LocationService
 
 ## Advanced: using the generated clients directly
 
-`AddGeoNorge(...)` also exposes the Kiota-generated `AdresserClient`, `KommuneInfoClient` and `EiendomClient`. Use them when you need fields or request configuration that the ports do not surface. Eiendom is restricted to `/geokoding`. It is recommended that you wrap them in your own narrow interface that matches the intended use in that service or bounded context. That keeps tests simpler, avoids coupling every consumer to the full GeoNorge API surface, and gives you a stable seam if the generated fluent API changes later.
+`AddGeoNorge(...)` also exposes the Kiota-generated `AdresserClient`, `KommuneInfoClient` and `EiendomClient`. Use them when you need fields or request configuration that the ports do not surface. Eiendom includes `/geokoding` and `/punkt`. It is recommended that you wrap them in your own narrow interface that matches the intended use in that service or bounded context. That keeps tests simpler, avoids coupling every consumer to the full GeoNorge API surface, and gives you a stable seam if the generated fluent API changes later.
 
 ```csharp
 using Arbeidstilsynet.Common.GeoNorge.Adresser;
@@ -263,4 +286,4 @@ dotnet tool restore
 pnpm run generate:client:eiendom
 ```
 
-The script generates only `GET /geokoding` into `Generated\Eiendom`, including `kiota-lock.json`. Do not edit generated files manually. Property tests use deterministic mock HTTP responses; live Kartverket checks are optional and not required by CI.
+The script generates `GET /geokoding` and `GET /punkt` into `Generated\Eiendom`, including `kiota-lock.json`. Do not edit generated files manually. Property tests use deterministic mock HTTP responses; live Kartverket checks are optional and not required by CI.

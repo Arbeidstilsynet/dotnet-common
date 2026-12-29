@@ -19,6 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security <!-- in case of vulnerabilities. -->
 
+## 4.3.0
+
+### Added
+
+- Exposed Kartverket's `GET /punkt` cadastral nearby-property lookup on `EiendomClient.Punkt` and `IPropertySearch.SearchPropertiesByPoint`, including independent `Koordsys` (input SRID) and `Utkoordsys` (output SRID) parameters (defaulting omitted values to EPSG:4326 while preserving caller-supplied SRIDs) and `Representasjonspunkt.Koordsys` in returned parcel entries.
+- Documented and verified per-endpoint point-lookup CRS handling across `adresser/v1/punktsok`, `kommuneinfo/v1/punkt`, and `eiendom/v1/punkt`.
+
 ## 4.2.0
 
 ### Added

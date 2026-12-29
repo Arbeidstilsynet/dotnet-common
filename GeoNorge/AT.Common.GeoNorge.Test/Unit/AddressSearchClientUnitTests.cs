@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Web;
 using Arbeidstilsynet.Common.GeoNorge.Adresser;
 using Arbeidstilsynet.Common.GeoNorge.Adresser.Models;
 using Arbeidstilsynet.Common.GeoNorge.DependencyInjection;
@@ -211,6 +212,60 @@ public class AddressSearchClientUnitTests
     }
 
     [Fact]
+    public async Task SearchAddressesByPoint_IndependentKoordsysAndUtkoordsys_SerializesBothAndReadsResponseEpsg()
+    {
+        const string body = """
+            {
+              "adresser": [
+                {
+                  "adressetekst": "Karl Johans gate 1",
+                  "kommunenummer": "0301",
+                  "representasjonspunkt": {
+                    "epsg": "EPSG:4258",
+                    "lat": 59.9139,
+                    "lon": 10.7522
+                  }
+                }
+              ]
+            }
+            """;
+        var handler = new CapturingStubHandler(HttpStatusCode.OK, body, "application/json");
+        using var httpClient = new HttpClient(handler);
+        var factory = Substitute.For<IHttpClientFactory>();
+        factory
+            .CreateClient(DependencyInjectionExtensions.AdresserHttpClientName)
+            .Returns(httpClient);
+        using var adapter = new AdresserRequestAdapter(factory);
+        var client = new AddressSearchClient(
+            new AdresserClient(adapter),
+            Substitute.For<ILogger<AddressSearchClient>>()
+        );
+
+        var result = await client.SearchAddressesByPoint(
+            new PunktsokQueryParameters
+            {
+                Lat = 6650000f,
+                Lon = 262000f,
+                Radius = 200,
+                Koordsys = 25833,
+                Utkoordsys = 4258,
+            }
+        );
+
+        var uri = handler.RequestUri.ShouldNotBeNull();
+        uri.GetLeftPart(UriPartial.Path).ShouldBe("https://ws.geonorge.no/adresser/v1/punktsok");
+        var parameters = HttpUtility.ParseQueryString(uri.Query);
+        parameters["koordsys"].ShouldBe("25833");
+        parameters["utkoordsys"].ShouldBe("4258");
+        var point = result
+            .ShouldNotBeNull()
+            .Adresser.ShouldNotBeNull()
+            .ShouldHaveSingleItem()
+            .Representasjonspunkt.ShouldNotBeNull();
+        point.Epsg.ShouldBe("EPSG:4258");
+    }
+
+    [Fact]
     public async Task SearchAddressesByPoint_HttpRequestException_ReturnsNull()
     {
         // Arrange
@@ -279,6 +334,29 @@ public class AddressSearchClientUnitTests
                     Content = new StringContent(body, Encoding.UTF8, mediaType),
                 }
             );
+    }
+
+    private sealed class CapturingStubHandler(
+        HttpStatusCode statusCode,
+        string body,
+        string mediaType
+    ) : HttpMessageHandler
+    {
+        public Uri? RequestUri { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
+        {
+            RequestUri = request.RequestUri;
+            return Task.FromResult(
+                new HttpResponseMessage(statusCode)
+                {
+                    Content = new StringContent(body, Encoding.UTF8, mediaType),
+                }
+            );
+        }
     }
 
     private void ThrowOnAdresseListRequest(Exception exception) =>
